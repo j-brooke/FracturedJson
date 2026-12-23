@@ -1,6 +1,5 @@
 ﻿using System.CommandLine;
 using System.CommandLine.Help;
-using System.Reflection;
 using System.Security;
 using System.Text.Json;
 using FracturedJson;
@@ -24,16 +23,21 @@ public static class CliParser
             return new CliSettings() { ImmediateExitReturnCode = CliReturn.UsageError };
         }
 
-        // If a help or version switch exists, let System.CommandLine's default behavior handle them.
+        // --help is a short screen. --help-all lists every option. Property-name aliases still
+        // parse; they are printed only on the full screen. Bool options always produce a result
+        // because they have a default, so Implicit distinguishes "typed by the user".
+        var helpAllResult = parseResult.GetResult(_helpAllOpt);
+        if (helpAllResult is { Implicit: false })
+        {
+            CliHelp.WriteFull(Console.Out);
+            return new CliSettings() { ImmediateExitReturnCode = CliReturn.Success };
+        }
+
         var helpOpt = (HelpOption?)_rootCommand.Options.FirstOrDefault(opt => opt is HelpOption);
         var hasHelp = helpOpt != null && parseResult.GetResult(helpOpt) != null;
         if (hasHelp)
         {
-            parseResult.Invoke();
-
-            var libVersion = Assembly.GetAssembly(typeof(Formatter))?.GetName().Version?.ToString() ?? "unknown";
-            Console.WriteLine($"FracturedJson library version: {libVersion}");
-
+            CliHelp.WriteShort(Console.Out);
             return new CliSettings() { ImmediateExitReturnCode = CliReturn.Success };
         }
 
@@ -234,6 +238,12 @@ public static class CliParser
     private static readonly Option<bool> _wideCharOpt = new("--wide")
         { Description = "Adjust display width for East Asian (CJK) wide characters" };
 
+    private static readonly Option<bool> _helpAllOpt = new("--help-all")
+    {
+        Description = "Show every option",
+        Arity = ArgumentArity.Zero,
+    };
+
 
     private static readonly Option<EolStyle?> _jsonEolStyleOpt = new("--eol", "--JsonEolStyle")
         { Description = "Line ending style", };
@@ -324,7 +334,7 @@ public static class CliParser
         { Description = "Permit trailing commas in arrays/objects from input", };
 
     private static readonly RootCommand _rootCommand =
-        new("Reformats a JSON document to make it highly human-readable.")
+        new(CliHelp.Description)
         {
             _inFileArg,
             _configFileOpt,
@@ -361,6 +371,7 @@ public static class CliParser
             _commentPolicyOpt,
             _preserveBlankLinesOpt,
             _allowTrailingCommasOpt,
+            _helpAllOpt,
         };
     #endregion
 }

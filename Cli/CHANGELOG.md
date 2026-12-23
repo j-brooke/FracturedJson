@@ -1,5 +1,10 @@
 # fracjson CLI Change Log
 
+## Unreleased
+
+* `--help` shows a short summary, examples, and the common options, including `-a` and `-t`. `--help-all` lists every option in the same groups as the Options wiki, including the `FracturedJsonOptions` property-name aliases.
+* Updated target framework to `net10.0`.
+
 ## 1.1.0
 
 Updated to use FracturedJson library version 5.1.0.
